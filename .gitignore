@@ -1,0 +1,42 @@
+# ---------- Python virtual environments ----------
+.venv/
+venv/
+env/
+
+# ---------- Python cache / bytecode ----------
+__pycache__/
+*.py[cod]
+
+# ---------- Environment variables & secrets ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Robot Framework execution results ----------
+output.xml
+log.html
+report.html
+
+# ---------- Allure results & reports ----------
+allure-results/
+allure-report/
+
+# ---------- Generated test artifacts & screenshots ----------
+results/
+screenshots/
+browser/screenshot/
+playwright-log.txt
+traces/
+videos/
+*.png.tmp
+
+# ---------- IDE files ----------
+.idea/
+.vscode/
+
+# ---------- OS-specific files ----------
+.DS_Store
+Thumbs.db
+
+# ---------- Node dependencies ----------
+node_modules/
