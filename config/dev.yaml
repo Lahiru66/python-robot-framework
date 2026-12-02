@@ -1,0 +1,9 @@
+# DEV environment configuration (non-secret values only).
+# Any value can be overridden by an environment variable:
+#   UI_BASE_URL, API_BASE_URL, BROWSER, HEADLESS
+# Secrets (passwords, tokens) must never be stored in this file.
+environment: dev
+ui_base_url: https://www.saucedemo.com
+api_base_url: https://jsonplaceholder.typicode.com
+browser: chromium
+headless: true
