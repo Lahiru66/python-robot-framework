@@ -109,6 +109,74 @@ Initialize the Browser library (downloads the Playwright browsers):
 rfbrowser init
 ```
 
+## Running Tests with Docker
+
+The Docker setup ([`docker/Dockerfile`](docker/Dockerfile), [`docker/docker-compose.yml`](docker/docker-compose.yml)) runs the suites in a container with Python 3.12, Robot Framework and Chromium, as a non-root user.
+
+**Prerequisites:** Docker Desktop, or Docker Engine with Docker Compose. Run all commands from the project root.
+
+Build the image:
+
+```powershell
+docker compose -f docker/docker-compose.yml --profile "*" build
+```
+
+Run the tests:
+
+```powershell
+# API tests
+docker compose -f docker/docker-compose.yml run --rm api
+
+# UI tests
+docker compose -f docker/docker-compose.yml run --rm ui
+
+# All tests
+docker compose -f docker/docker-compose.yml run --rm all
+```
+
+The container exits with Robot Framework's exit code, so a failing test makes `docker compose run` exit non-zero.
+
+### Environment configuration
+
+QA is the default environment. `ENV` accepts `dev`, `qa` or `staging`; any other value is rejected with an error. `UI_BASE_URL` and `API_BASE_URL` override the values from the selected YAML file. They are passed from your shell into the container, and blank values are ignored by the configuration loader.
+
+```powershell
+$env:ENV = "staging"
+$env:UI_BASE_URL = "https://www.saucedemo.com"
+docker compose -f docker/docker-compose.yml run --rm ui
+```
+
+On Linux/macOS:
+
+```bash
+ENV=staging UI_BASE_URL=https://www.saucedemo.com docker compose -f docker/docker-compose.yml run --rm ui
+```
+
+### Results and Allure report
+
+- Robot Framework output (`output.xml`, `log.html`, `report.html`) is written to `results/ui`, `results/api` or `results/all`, depending on the service.
+- Allure result files are written to `allure-results/`. Each run clears this folder first, so it only contains results from the latest run.
+
+Both folders are bind-mounted from the project root. Generate and open the HTML report on the host (requires Node.js):
+
+```powershell
+npx --yes allure@3.33.0 generate allure-results --clean -o allure-report
+```
+
+```powershell
+npx --yes allure@3.33.0 open allure-report
+```
+
+### Linux host note
+
+On Linux, create the output directories before the first run:
+
+```bash
+mkdir -p results allure-results
+```
+
+If they do not exist, Docker creates them owned by root, and the non-root `robot` user inside the container cannot write to them.
+
 ## Project Status
 
-**Implementation is in progress.** The environment configuration management is in place. UI and API test suites, Docker support, Allure reporting and the GitHub Actions pipeline are present as initial files but are not yet complete or verified; this README will be updated as each part is implemented.
+**Implementation is in progress.** The environment configuration management, the UI and API test suites, Allure reporting and Docker support are implemented and validated. The Docker image builds successfully, the UI, API and combined suites have been run in containers, and Allure reports can be generated from the Docker results. The GitHub Actions pipeline is present only as an initial file and is not yet complete or verified; this README will be updated as it is implemented.

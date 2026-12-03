@@ -1,0 +1,13 @@
+# Keep the build context small and free of local state, secrets and generated output.
+.git/
+.venv/
+venv/
+node_modules/
+.env
+results/
+allure-results/
+allure-report/
+.robocop_cache/
+# "**/" is required to match at any depth (a bare name only matches in the project root).
+**/__pycache__/
+**/*.py[cod]

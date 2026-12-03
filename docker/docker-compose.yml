@@ -1,0 +1,50 @@
+# Run the Robot Framework suites in a container. From the project root:
+#   docker compose -f docker/docker-compose.yml run --rm ui|api|all
+# Environment: ENV=dev|qa|staging (default qa); optional UI_BASE_URL / API_BASE_URL overrides.
+# Paths below are relative to this file, so ".." is the project root.
+name: robot-framework-tests
+
+x-robot-service: &robot-service
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+  image: python-robot-framework:local
+  init: true
+  shm_size: "1gb"
+  environment:
+    ENV: ${ENV:-qa}
+    UI_BASE_URL: ${UI_BASE_URL:-}
+    API_BASE_URL: ${API_BASE_URL:-}
+    BROWSER: chromium
+    HEADLESS: "true"
+  volumes:
+    - ../results:/app/results
+    - ../allure-results:/app/allure-results
+
+# Each service is in its own profile so a bare "docker compose up" cannot start several
+# runs against the same result folders. "run <service>" enables the profile automatically.
+# Every command clears stale Allure results first, then "exec"s Robot so its exit code is kept.
+services:
+  ui:
+    <<: *robot-service
+    profiles: [ui]
+    command:
+      - sh
+      - -c
+      - find allure-results -mindepth 1 -delete && exec robot --listener allure_robotframework:allure-results --outputdir results/ui tests/ui
+
+  api:
+    <<: *robot-service
+    profiles: [api]
+    command:
+      - sh
+      - -c
+      - find allure-results -mindepth 1 -delete && exec robot --listener allure_robotframework:allure-results --outputdir results/api tests/api
+
+  all:
+    <<: *robot-service
+    profiles: [all]
+    command:
+      - sh
+      - -c
+      - find allure-results -mindepth 1 -delete && exec robot --listener allure_robotframework:allure-results --outputdir results/all tests
