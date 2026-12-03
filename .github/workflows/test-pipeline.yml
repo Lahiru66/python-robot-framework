@@ -1,0 +1,73 @@
+name: Test Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        id: install
+        run: python -m pip install -r requirements.txt
+
+      - name: Robocop
+        id: robocop
+        run: robocop check .
+
+      - name: Initialize Browser library (Chromium)
+        id: browser
+        run: rfbrowser init chromium --with-deps
+
+      # Runs only if every previous step succeeded (default condition).
+      - name: API tests
+        id: api
+        run: python -m robot --listener allure_robotframework:allure-results --outputdir results/api tests/api
+
+      # Runs even if the API tests failed, but only when setup, Robocop and browser
+      # initialization succeeded and the workflow was not cancelled.
+      - name: UI tests
+        id: ui
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.robocop.outcome == 'success' && steps.browser.outcome == 'success' }}
+        run: python -m robot --listener allure_robotframework:allure-results --outputdir results/ui tests/ui
+
+      - name: Upload Robot Framework results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: robot-test-results
+          path: results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results
+          path: allure-results/
+          if-no-files-found: warn
+          retention-days: 14

@@ -177,6 +177,36 @@ mkdir -p results allure-results
 
 If they do not exist, Docker creates them owned by root, and the non-root `robot` user inside the container cannot write to them.
 
+## GitHub Actions CI/CD
+
+The workflow [`.github/workflows/test-pipeline.yml`](.github/workflows/test-pipeline.yml) runs on every push to `main` and on every pull request targeting `main`. It runs directly on an `ubuntu-24.04` GitHub-hosted runner (it does not use Docker) and, in order:
+
+1. Sets up Python 3.12 and installs `requirements.txt`.
+2. Runs Robocop (`robocop check .`).
+3. Installs Chromium for the Browser library (`rfbrowser init chromium --with-deps`).
+4. Runs the API tests, then the UI tests. The UI tests still run if the API tests fail, but neither suite runs if a setup, Robocop or browser step failed. Any failing suite fails the workflow.
+
+No secrets or repository variables are required; the tests use the public SauceDemo and JSONPlaceholder sites.
+
+### Artifacts
+
+The workflow attempts to upload both artifacts after each run, including failed runs (but not cancelled ones). Artifacts are available when the corresponding result files have been generated. They are retained for 14 days.
+
+- `robot-test-results`: the contents of `results/` (`output.xml`, `log.html` and `report.html` for each suite).
+- `allure-results`: the raw Allure result files.
+
+To download them, open the repository's **Actions** tab, select the workflow run, and use the **Artifacts** section at the bottom of the run summary page.
+
+To view the Allure report locally, extract the downloaded `allure-results` artifact into an `allure-results` folder in the project root, then generate and open the report (requires Node.js):
+
+```powershell
+npx --yes allure@3.33.0 generate allure-results --clean -o allure-report
+```
+
+```powershell
+npx --yes allure@3.33.0 open allure-report
+```
+
 ## Project Status
 
-**Implementation is in progress.** The environment configuration management, the UI and API test suites, Allure reporting and Docker support are implemented and validated. The Docker image builds successfully, the UI, API and combined suites have been run in containers, and Allure reports can be generated from the Docker results. The GitHub Actions pipeline is present only as an initial file and is not yet complete or verified; this README will be updated as it is implemented.
+**Implementation is in progress.** The environment configuration management, the UI and API test suites, Allure reporting and Docker support are implemented and validated. The Docker image builds successfully, the UI, API and combined suites have been run in containers, and Allure reports can be generated from the Docker results. The GitHub Actions CI/CD workflow is implemented, but its first run on GitHub is still pending verification, so it has not yet been confirmed to pass.
